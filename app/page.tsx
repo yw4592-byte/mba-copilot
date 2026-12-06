@@ -249,15 +249,19 @@ export default function Home() {
     }
   }, [error]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    return sendMessage(input);
+  };
+
+  const sendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return;
     // undefined searches every document, [] none, and null means the document list
     // hasn't loaded, so the ticks can't be honoured yet (see lib/selection.ts).
     const scope = retrievalScope(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
     if (scope === null) return;
 
-    const userMessage = input.trim();
+    const userMessage = text.trim();
     setInput('');
     setMessages((prev) => [...prev, { role: 'user', content: userMessage }]);
     setIsLoading(true);
@@ -666,6 +670,35 @@ export default function Home() {
     'What are the practical applications mentioned?',
   ];
 
+  // One-click study tools: ready-made, in-depth questions about the ticked documents.
+  const studyTools = [
+    {
+      label: 'Study brief',
+      prompt:
+        'Write a study brief of the ticked documents: the 5 most important ideas, each with a one-sentence explanation and where it appears. Use only what the documents say.',
+    },
+    {
+      label: 'Key frameworks',
+      prompt:
+        'List every framework, model and key term in the ticked documents. For each: a short definition, when it is used, and a quick example from the documents.',
+    },
+    {
+      label: 'Quiz me',
+      prompt:
+        'Quiz me on the ticked documents: ask 5 questions one at a time, starting with the first. Wait for my answer before giving feedback and the next question.',
+    },
+    {
+      label: 'Compare',
+      prompt:
+        'Compare the ticked documents: where do they agree, where do they differ, and which ideas build on each other? Name the document for each point.',
+    },
+    {
+      label: 'Gaps to check',
+      prompt:
+        'What do the ticked documents leave unclear or unsaid? List questions I should ask my professor or look up elsewhere, and say which of them the documents do not answer.',
+    },
+  ];
+
   const searchScope = scopeLabel(selectedDocIds, documents.map((d) => d.id), documentsLoaded);
 
   const handleNewChat = () => {
@@ -844,7 +877,7 @@ export default function Home() {
               onMouseDown={handleMouseDown}
               className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-columbia-400 transition-colors group"
               style={{
-                backgroundColor: isResizing ? '#93c5fd' : 'transparent'
+                backgroundColor: isResizing ? '#d8b4fe' : 'transparent'
               }}
             >
               <div className="absolute top-0 right-0 w-1 h-full group-hover:w-1 group-hover:bg-columbia-500" />
@@ -855,7 +888,7 @@ export default function Home() {
         {/* Main Chat Area */}
         <main className="flex-1 flex flex-col min-w-0">
           {/* Header */}
-          <header className="bg-white border-b border-slate-200 px-4 sm:px-6 py-4 flex items-center gap-4">
+          <header className="bg-gradient-to-r from-columbia-50 via-white to-white border-b border-columbia-200 px-4 sm:px-6 py-4 flex items-center gap-4">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
@@ -864,7 +897,7 @@ export default function Home() {
               <Menu className="w-5 h-5 text-slate-600" />
             </button>
             <div className="flex-1">
-              <h1 className="text-xl font-semibold text-slate-800">MBA Copilot</h1>
+              <h1 className="text-xl font-semibold text-columbia-800">MBA Copilot</h1>
               <div className="flex items-center gap-3">
                 <p className="text-sm text-slate-500 hidden sm:block">
                   Searching {searchScope}
@@ -1029,7 +1062,26 @@ export default function Home() {
           </div>
 
           {/* Input */}
-          <div className="border-t border-slate-200 bg-white p-4">
+          <div className="border-t border-columbia-200 bg-white p-4">
+            {documentsLoaded && documents.length > 0 && (
+              <div className="max-w-3xl mx-auto mb-3 flex flex-wrap items-center gap-2">
+                <span className="flex items-center gap-1 text-xs font-semibold text-columbia-700">
+                  <Sparkles className="w-3.5 h-3.5" /> Study tools
+                </span>
+                {studyTools.map((tool) => (
+                  <button
+                    key={tool.label}
+                    type="button"
+                    onClick={() => sendMessage(tool.prompt)}
+                    disabled={isLoading || searchScope === 'no documents'}
+                    title={`Asks about ${searchScope}`}
+                    className="px-3 py-1 text-xs font-medium text-columbia-700 bg-columbia-50 border border-columbia-200 rounded-full hover:bg-columbia-100 hover:border-columbia-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {tool.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="max-w-3xl mx-auto flex gap-3">
               <input
                 type="text"
